@@ -330,15 +330,18 @@ async function renderPOS(container) {
   };
   document.addEventListener('keydown', window._posKeys);
   searchInput.addEventListener('input', applyFilter);
-  searchInput.addEventListener('keydown', async (e) => {
+  searchInput.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    const raw = searchInput.value.trim();
+    processScan(searchInput.value.trim());
+  });
+  // Looks up a barcode and adds it to the cart. Returns true if added. Used by USB scanner AND camera.
+  async function processScan(raw) {
     // Real-POS shortcut: type "5*" + barcode to add 5 at once
     const mult = raw.match(/^(\d{1,3})\s*[*xX]\s*(\S+)$/);
     const scanQty = mult ? Math.max(1, parseInt(mult[1], 10)) : 1;
     const code = mult ? mult[2] : raw;
-    if (!code || searchInput.dataset.scanning === 'true') return;
+    if (!code || searchInput.dataset.scanning === 'true') return false;
     searchInput.dataset.scanning = 'true';
     barcodeStatus.textContent = `Looking up barcode: ${code}`;
     try {
@@ -349,11 +352,12 @@ async function renderPOS(container) {
         if (product && !productsCache.some(p => p._id === product._id)) productsCache.push(product);
       }
       if (!product) throw new Error('Product not found');
-      if (!window.addToCart(product._id, scanQty)) { beep(false); searchInput.select(); return; }
+      if (!window.addToCart(product._id, scanQty)) { beep(false); searchInput.select(); return false; }
       beep(true);
       barcodeStatus.textContent = `✓ Added ${scanQty > 1 ? scanQty + ' × ' : ''}${product.name} — ${product.barcode}`;
       searchInput.value = '';
       applyFilter();
+      return true;
     } catch (err) {
       beep(false);
       showLastScan(null, false, code);
@@ -367,11 +371,12 @@ async function renderPOS(container) {
         document.querySelector('.nav-btn[data-view="products"]').click();
       });
       searchInput.select();
+      return false;
     } finally {
       searchInput.dataset.scanning = 'false';
-      searchInput.focus();
+      if (!document.body.classList.contains('camera-open')) searchInput.focus();
     }
-  });
+  }
 
   ['pos-discount', 'pos-paid'].forEach(id => document.getElementById(id).addEventListener('input', updateCartUI));
   document.getElementById('pos-currency').addEventListener('change', updateCartUI);
@@ -384,10 +389,12 @@ async function renderPOS(container) {
     completeCheckout(true);
   });
   document.getElementById('camera-scan').addEventListener('click', () => {
-    startCameraScanner((code) => {
-      searchInput.value = code;
-      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    });
+    let count = 0;
+    startCameraScanner(async (code) => {
+      const ok = await processScan(code);
+      if (ok) count++;
+      return { ok, message: barcodeStatus.textContent, count };
+    }, { continuous: true });
   });
   updateCartUI();
 }
@@ -544,27 +551,52 @@ function ensureCameraModal() {
   div.innerHTML = `<div class="payment-dialog camera-dialog"><button id="camera-close" class="modal-close" type="button">×</button><h2>Scan product barcode</h2><p class="payment-subtitle">Allow camera access and point it at the product barcode.</p><video id="barcode-video" playsinline muted></video><p id="camera-status" class="scan-hint">Starting camera…</p></div>`;
   document.body.appendChild(div);
   document.getElementById('camera-close').addEventListener('click', stopCameraScanner);
+  document.getElementById('camera-done').addEventListener('click', stopCameraScanner);
 }
 
-// onCode(code) is called once with the scanned barcode text
-async function startCameraScanner(onCode) {
+// onCode(code) is called with each scanned barcode.
+// continuous:false (default) -> scan once, camera closes (used in Add Product form)
+// continuous:true            -> camera stays open until the user presses Done / ×
+async function startCameraScanner(onCode, opts = {}) {
+  const continuous = !!opts.continuous;
   ensureCameraModal();
   const modal = document.getElementById('camera-modal');
   const status = document.getElementById('camera-status');
   modal.classList.remove('hidden');
+  document.body.classList.add('camera-open');
   status.textContent = 'Starting camera…';
+  let lastCode = '', lastTime = 0, busy = false;
   try {
     await loadZXing();
     zxingReader = new ZXing.BrowserMultiFormatReader();
     barcodeScanActive = true;
-    await zxingReader.decodeFromVideoDevice(null, 'barcode-video', (result) => {
-      if (!result || !barcodeScanActive) return;
-      barcodeScanActive = false;
+    await zxingReader.decodeFromVideoDevice(null, 'barcode-video', async (result) => {
+      if (!result || !barcodeScanActive || busy) return;
       const code = result.getText();
-      stopCameraScanner();
-      if (typeof onCode === 'function') onCode(code);
+      const now = Date.now();
+      // ignore the same barcode seen again within 2.5s (camera sees it many times per second)
+      if (continuous && code === lastCode && now - lastTime < 2500) return;
+      lastCode = code; lastTime = now;
+      if (!continuous) {
+        barcodeScanActive = false;
+        stopCameraScanner();
+        if (typeof onCode === 'function') onCode(code);
+        return;
+      }
+      busy = true;
+      try {
+        const r = typeof onCode === 'function' ? await onCode(code) : null;
+        if (r) {
+          status.textContent = (r.ok ? `✓ ${r.message}` : `✕ ${r.message}`) + (r.count ? `  ·  ${r.count} scanned` : '');
+          status.style.color = r.ok ? '#1f8a55' : '#c0392b';
+        }
+      } finally {
+        busy = false;
+        lastTime = Date.now();
+      }
     });
-    status.textContent = 'Hold the barcode steady in front of the camera.';
+    status.style.color = '';
+    status.textContent = continuous ? 'Ready — hold each barcode in front of the camera.' : 'Hold the barcode steady in front of the camera.';
   } catch (err) {
     const name = err && err.name;
     let msg;
@@ -583,6 +615,8 @@ async function startCameraScanner(onCode) {
 
 function stopCameraScanner() {
   barcodeScanActive = false;
+  document.body.classList.remove('camera-open');
+  const _s = document.getElementById('pos-search'); if (_s) _s.focus();
   if (zxingReader) { try { zxingReader.reset(); } catch {} zxingReader = null; }
   const video = document.getElementById('barcode-video');
   if (video) video.srcObject = null;
