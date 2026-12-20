@@ -29,6 +29,26 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
   });
 });
 
+/* ---------- Mobile navigation drawer ---------- */
+(function setupMobileNav() {
+  const shell = document.getElementById('app-shell');
+  const menuBtn = document.getElementById('menu-btn');
+  const setOpen = (open) => {
+    shell.classList.toggle('nav-open', open);
+    document.body.classList.toggle('nav-lock', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  menuBtn.addEventListener('click', () => setOpen(!shell.classList.contains('nav-open')));
+  document.getElementById('nav-close').addEventListener('click', () => setOpen(false));
+  document.getElementById('nav-backdrop').addEventListener('click', () => setOpen(false));
+  document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => setOpen(false)));
+  // Top-bar "Log out" button (mobile) does exactly what the sidebar button does
+  document.getElementById('logout-top').addEventListener('click', () => { setOpen(false); document.getElementById('logout-btn').click(); });
+  document.getElementById('logout-btn').addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) setOpen(false); });
+})();
+
 async function renderView(view) {
   const titles = {
     pos: 'Point of Sale',
