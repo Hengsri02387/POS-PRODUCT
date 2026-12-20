@@ -464,8 +464,18 @@ function updateCartUI() {
   const totalUSD = Math.max(0, subtotal - discount);
   const totalKHR = Math.round(totalUSD * storeSettings.exchangeRate);
   const currency = document.getElementById('pos-currency').value;
-  const paid = Number(document.getElementById('pos-paid').value) || 0;
   const expected = currency === 'KHR' ? totalKHR : Math.round(totalUSD*100)/100;
+  // Only CASH is typed by the cashier. QR / Card are always the exact amount due.
+  const payMethod = document.getElementById('pos-method').value;
+  const paidEl = document.getElementById('pos-paid');
+  if (payMethod === 'CASH') {
+    if (paidEl.readOnly) paidEl.value = '';
+    paidEl.readOnly = false;
+  } else {
+    paidEl.readOnly = true;
+    paidEl.value = expected;
+  }
+  const paid = Number(paidEl.value) || 0;
   const change = Math.max(0, paid - expected);
   const bt = document.getElementById('big-total');
   if (bt) bt.innerHTML = `<small>TOTAL DUE</small><strong>${totalKHR.toLocaleString()} ៛</strong><span>$${totalUSD.toFixed(2)} USD · ${cart.reduce((n,c)=>n+c.quantity,0)} item(s)</span>`;
@@ -505,8 +515,11 @@ async function completeCheckout(qrConfirmed) {
   const due = Math.max(0, subtotal-discount);
   const amountDue = currency === 'KHR' ? Math.round(due*storeSettings.exchangeRate) : Math.round(due*100)/100;
   const paidInput = Number(document.getElementById('pos-paid').value)||0;
-  const amountPaid = qrConfirmed ? amountDue : paidInput;
-  if (!qrConfirmed && amountPaid < amountDue) return showToast(`Insufficient payment. Required: ${currency === 'KHR' ? amountDue.toLocaleString()+' KHR' : '$'+amountDue.toFixed(2)}`, 'err');
+  // CASH: the amount typed must cover the total. QR / Card: the exact amount due.
+  const amountPaid = method === 'CASH' ? paidInput : amountDue;
+  if (method === 'CASH' && (amountPaid <= 0 || amountPaid + 0.000001 < amountDue)) {
+    return showToast(`Insufficient payment. Required: ${currency === 'KHR' ? amountDue.toLocaleString()+' KHR' : '$'+amountDue.toFixed(2)}`, 'err');
+  }
   const button = document.getElementById('pos-checkout');
   if (button) { button.disabled = true; button.textContent = 'Processing…'; }
   try {
