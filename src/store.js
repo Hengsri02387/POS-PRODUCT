@@ -66,6 +66,7 @@ const cleanProduct = (b, partial) => {
   if (!partial || has('image')) {
     const img = b.image === undefined || b.image === null ? '' : String(b.image);
     if (img.length > 500000) throw bad('Image is too large.');
+    if (img && !/^(data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+|\/images\/[\w .()\-]+|https:\/\/[^\s"'<>]+)$/i.test(img)) throw bad('Invalid image.');
     out.image = img;
   }
   if (has('status')) {
@@ -193,7 +194,7 @@ const users = {
     const u = str(username, 'Username', { max: 100, required: true }).toLowerCase();
     const e = str(email, 'Email', { max: 190 }).toLowerCase() || null;
     const pw = String(password || '');
-    if (pw.length < 6) throw bad('Password must be at least 6 characters.');
+    if (pw.length < 8) throw bad('Password must be at least 8 characters.');
     const r = role || 'CASHIER';
     if (!['ADMIN', 'CASHIER'].includes(r)) throw bad('Invalid role.');
     const hash = await bcrypt.hash(pw, 10);
@@ -216,7 +217,7 @@ const users = {
       sets.push('role = ?'); params.push(role);
     }
     if (isActive !== undefined) { sets.push('is_active = ?'); params.push(isActive ? 1 : 0); }
-    if (password && String(password).length >= 6) { sets.push('password = ?'); params.push(await bcrypt.hash(String(password), 10)); }
+    if (password && String(password).length >= 8) { sets.push('password = ?'); params.push(await bcrypt.hash(String(password), 10)); }
     if (sets.length) await getPool().query(`UPDATE users SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`, [...params, new Date(), id]);
     return users.byId(id);
   },

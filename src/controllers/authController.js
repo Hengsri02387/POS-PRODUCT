@@ -72,7 +72,11 @@ exports.createUser = async (req, res, next) => {
 
 exports.updateUser = async (req, res, next) => {
   try {
-    const user = await users.update(req.params.id, req.body);
+    if (String(req.params.id) === String(req.user._id) && (req.body.isActive === false || (req.body.role !== undefined && req.body.role !== 'ADMIN'))) {
+      return res.status(400).json({ success: false, message: 'You cannot deactivate or demote your own account.' });
+    }
+    const { name, role, isActive, password } = req.body;
+    const user = await users.update(req.params.id, { name, role, isActive, password });
     if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
     res.json({
       success: true,

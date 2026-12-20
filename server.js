@@ -13,20 +13,55 @@ const dashboardRoutes = require('./src/routes/dashboardRoutes');
 const settingsRoutes = require('./src/routes/settingsRoutes');
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // Render is behind a proxy: makes req.ip the real visitor IP
 
-// Basic security headers and same-origin-friendly CORS.
+// Refuse to start with a weak JWT secret in production
+if (process.env.NODE_ENV === 'production' && String(process.env.JWT_SECRET || '').length < 32) {
+  console.error('JWT_SECRET is missing or too short (need 32+ characters). Set a strong one in Render > Environment.');
+  process.exit(1);
+}
+
+// Security headers
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' https://unpkg.com",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "media-src 'self' blob:",
+      "font-src 'self' data:",
+      "connect-src 'self' https://unpkg.com",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'"
+    ].join('; ')
+  );
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  }
   next();
 });
-app.use(cors({ origin: process.env.CORS_ORIGIN || true }));
+
+// Same-origin only unless CORS_ORIGIN is set in .env
+app.use(cors({ origin: process.env.CORS_ORIGIN || false }));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // Lightweight in-memory API rate limit (per IP; resets every 15 minutes).
 const requestCounts = new Map();
+setInterval(() => {
+  const cutoff = Date.now() - 15 * 60 * 1000;
+  for (const [k, v] of requestCounts) if (v.startedAt < cutoff) requestCounts.delete(k);
+}, 5 * 60 * 1000).unref();
 app.use('/api/', (req, res, next) => {
   const now = Date.now();
   const key = req.ip;

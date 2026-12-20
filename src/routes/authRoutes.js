@@ -4,6 +4,10 @@ const { protect, authorize } = require('../middleware/auth');
 
 // Strict limit for login/setup: max 8 attempts per IP every 15 minutes
 const attempts = new Map();
+setInterval(() => {
+  const cutoff = Date.now() - 15 * 60 * 1000;
+  for (const [k, v] of attempts) if (v.start < cutoff) attempts.delete(k);
+}, 5 * 60 * 1000).unref();
 const loginLimiter = (req, res, next) => {
   const now = Date.now();
   const key = req.ip;
@@ -12,10 +16,7 @@ const loginLimiter = (req, res, next) => {
   e.count += 1;
   attempts.set(key, e);
   if (e.count > 8) {
-    return res.status(429).json({
-      success: false,
-      message: 'Too many login attempts. Try again in 15 minutes.'
-    });
+    return res.status(429).json({ success: false, message: 'Too many login attempts. Try again in 15 minutes.' });
   }
   next();
 };

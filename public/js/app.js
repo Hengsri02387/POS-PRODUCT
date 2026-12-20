@@ -880,7 +880,7 @@ async function renderProducts(container) {
         <tr><th>Image</th><th>Name</th><th>SKU</th><th>Barcode</th><th>Cost</th><th>Price</th><th>Stock</th><th>Status</th><th>Photo</th></tr>
         ${rows.map(p => `<tr${isActive(p) ? '' : ' class="row-deleted"'}>
           <td>${p.image ? `<img class="thumb" src="${escapeHtml(p.image)}" alt="" />` : `<span class="thumb thumb-empty">${escapeHtml((p.name || '?').trim().charAt(0).toUpperCase())}</span>`}</td>
-          <td>${p.name}</td><td>${p.sku}</td><td>${p.barcode}</td><td>${fmtKHR(p.costPrice)}<br><small>${fmtUSD(p.costPrice)}</small></td><td>${fmtKHR(p.sellingPrice)}<br><small>${fmtUSD(p.sellingPrice)}</small></td><td>${p.stockQuantity}</td>
+          <td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.sku)}</td><td>${escapeHtml(p.barcode)}</td><td>${fmtKHR(p.costPrice)}<br><small>${fmtUSD(p.costPrice)}</small></td><td>${fmtKHR(p.sellingPrice)}<br><small>${fmtUSD(p.sellingPrice)}</small></td><td>${p.stockQuantity}</td>
           <td><span class="pill ${String(p.status).toUpperCase() === 'ACTIVE' ? 'pill-ok' : 'pill-bad'}">${p.status}</span></td>
           <td>
             ${isActive(p) ? `            <label class="btn btn-secondary btn-sm img-pick">${p.image ? 'Change' : 'Add photo'}<input type="file" accept="image/*" hidden data-img-id="${p._id}" /></label>
@@ -1025,7 +1025,7 @@ async function renderInventory(container) {
     <div class="card" style="margin-bottom:16px">
       <h3>Adjust Stock</h3>
       <form id="inv-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px">
-        <select name="productId" required>${pRes.data.map(p => `<option value="${p._id}">${p.name} (${p.stockQuantity})</option>`).join('')}</select>
+        <select name="productId" required>${pRes.data.map(p => `<option value="${escapeHtml(p._id)}">${escapeHtml(p.name)} (${p.stockQuantity})</option>`).join('')}</select>
         <select name="type"><option value="STOCK_IN">Stock In</option><option value="STOCK_OUT">Stock Out</option><option value="DAMAGED">Damaged</option><option value="ADJUSTMENT">Set Exact Qty</option></select>
         <input name="quantity" type="number" min="0" placeholder="Qty (0 allowed for exact adjustment)" required />
         <input name="reason" placeholder="Reason" required />
@@ -1036,7 +1036,7 @@ async function renderInventory(container) {
       <h3>Movement History</h3>
       <table>
         <tr><th>Date</th><th>Product</th><th>Type</th><th>Prev</th><th>Delta</th><th>New</th><th>Reason</th><th>User</th></tr>
-        ${mRes.data.map(m => `<tr><td>${new Date(m.createdAt).toLocaleString()}</td><td>${m.product?.name || ''}</td><td><span class="pill pill-info">${m.type}</span></td><td>${m.previousQuantity}</td><td>${m.adjustmentQuantity}</td><td>${m.newQuantity}</td><td>${m.reason}</td><td>${m.user?.name || ''}</td></tr>`).join('')}
+        ${mRes.data.map(m => `<tr><td>${new Date(m.createdAt).toLocaleString()}</td><td>${escapeHtml(m.product?.name || '')}</td><td><span class="pill pill-info">${m.type}</span></td><td>${m.previousQuantity}</td><td>${m.adjustmentQuantity}</td><td>${m.newQuantity}</td><td>${escapeHtml(m.reason)}</td><td>${escapeHtml(m.user?.name || '')}</td></tr>`).join('')}
       </table>
     </div>
   `;
@@ -1056,7 +1056,7 @@ async function renderSales(container) {
     <div class="card table-wrap">
       <table class="m-flow">
         <tr><th>Invoice</th><th>Total</th><th>Date</th><th>Cashier</th><th>Items</th><th>Method</th><th>Currency</th></tr>
-        ${res.data.map(s => `<tr><td class="inv" data-label="Invoice">${s.invoiceNumber}</td><td class="num" data-label="Total">$${s.totalUSD.toFixed(2)}</td><td class="full" data-label="Date">${new Date(s.createdAt).toLocaleString()}</td><td data-label="Cashier">${s.cashier?.name || ''}</td><td class="items" data-label="Items">${s.items.length}</td><td data-label="Method"><span class="pill pill-info">${s.paymentMethod}</span></td><td data-label="Currency">${s.paymentCurrency}</td></tr>`).join('') || '<tr><td colspan="7">No sales yet.</td></tr>'}
+        ${res.data.map(s => `<tr><td class="inv" data-label="Invoice">${escapeHtml(s.invoiceNumber)}</td><td class="num" data-label="Total">$${s.totalUSD.toFixed(2)}</td><td class="full" data-label="Date">${new Date(s.createdAt).toLocaleString()}</td><td data-label="Cashier">${escapeHtml(s.cashier?.name || '')}</td><td class="items" data-label="Items">${s.items.length}</td><td data-label="Method"><span class="pill pill-info">${escapeHtml(s.paymentMethod)}</span></td><td data-label="Currency">${escapeHtml(s.paymentCurrency)}</td></tr>`).join('') || '<tr><td colspan="7">No sales yet.</td></tr>'}
       </table>
     </div>
   `;
@@ -1070,7 +1070,7 @@ async function renderUsers(container) {
       <form id="user-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px">
         <input name="name" placeholder="Full Name" required />
         <input name="username" placeholder="Username" required />
-        <input name="password" type="password" placeholder="Password (min 6)" required />
+        <input name="password" type="password" placeholder="Password (min 8)" required />
         <select name="role"><option value="CASHIER">CASHIER</option><option value="ADMIN">ADMIN</option></select>
         <button class="btn" type="submit">Create</button>
       </form>
@@ -1078,7 +1078,7 @@ async function renderUsers(container) {
     <div class="card table-wrap">
       <table class="m-flow">
         <tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th></tr>
-        ${res.data.map(u => `<tr><td class="inv">${u.name}</td><td class="full">@${u.username}</td><td><span class="pill pill-info">${u.role}</span></td><td><span class="pill ${u.isActive ? 'pill-ok' : 'pill-bad'}">${u.isActive ? 'Active' : 'Inactive'}</span></td></tr>`).join('')}
+        ${res.data.map(u => `<tr><td class="inv">${escapeHtml(u.name)}</td><td class="full">@${escapeHtml(u.username)}</td><td><span class="pill pill-info">${u.role}</span></td><td><span class="pill ${u.isActive ? 'pill-ok' : 'pill-bad'}">${u.isActive ? 'Active' : 'Inactive'}</span></td></tr>`).join('')}
       </table>
     </div>
   `;
@@ -1096,12 +1096,12 @@ async function renderSettings(container) {
   container.innerHTML = `
     <div class="card" style="max-width:520px">
       <form id="settings-form">
-        <div class="form-group"><label>Store Name</label><input name="storeName" value="${s.storeName}" /></div>
-        <div class="form-group"><label>Address</label><input name="storeAddress" value="${s.storeAddress}" /></div>
-        <div class="form-group"><label>Phone</label><input name="phone" value="${s.phone}" /></div>
+        <div class="form-group"><label>Store Name</label><input name="storeName" value="${escapeHtml(s.storeName)}" /></div>
+        <div class="form-group"><label>Address</label><input name="storeAddress" value="${escapeHtml(s.storeAddress)}" /></div>
+        <div class="form-group"><label>Phone</label><input name="phone" value="${escapeHtml(s.phone)}" /></div>
         <div class="form-group"><label>USD/KHR Exchange Rate</label><input name="exchangeRate" type="number" value="${s.exchangeRate}" /></div>
         <div class="form-group"><label>Default Low-Stock Threshold</label><input name="defaultLowStockThreshold" type="number" value="${s.defaultLowStockThreshold}" /></div>
-        <div class="form-group"><label>Receipt Footer</label><textarea name="receiptFooter">${s.receiptFooter}</textarea></div>
+        <div class="form-group"><label>Receipt Footer</label><textarea name="receiptFooter">${escapeHtml(s.receiptFooter)}</textarea></div>
         <button class="btn" type="submit">Save Settings</button>
       </form>
     </div>
