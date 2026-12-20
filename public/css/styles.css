@@ -1089,3 +1089,8 @@ tr:hover > td {
 .top-head { display:flex; justify-content:space-between; gap:10px; font-size:.88rem; margin-bottom:5px; }
 .top-bar { height:8px; background:#eceae0; border-radius:99px; overflow:hidden; }
 .top-bar div { height:100%; background:var(--green); border-radius:99px; }
+
+/* Locked "Amount paid" (QR / Card) and short-payment warning */
+#pos-paid:disabled { background:#ecebe3; color:#7a857e; cursor:not-allowed; -webkit-text-fill-color:#7a857e; }
+#pos-checkout:disabled { opacity:.45; cursor:not-allowed; filter:grayscale(.3); }
+.total-row.pay-short span, .total-row.pay-short strong { color:#ff8a7a; }

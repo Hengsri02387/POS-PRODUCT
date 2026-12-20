@@ -469,10 +469,11 @@ function updateCartUI() {
   const payMethod = document.getElementById('pos-method').value;
   const paidEl = document.getElementById('pos-paid');
   if (payMethod === 'CASH') {
-    if (paidEl.readOnly) paidEl.value = '';
-    paidEl.readOnly = false;
+    if (paidEl.disabled) paidEl.value = '';
+    paidEl.disabled = false;
+    paidEl.placeholder = 'Enter amount received';
   } else {
-    paidEl.readOnly = true;
+    paidEl.disabled = true;
     paidEl.value = expected;
   }
   const paid = Number(paidEl.value) || 0;
@@ -482,13 +483,21 @@ function updateCartUI() {
   document.getElementById('cart-count').textContent = `${cart.reduce((n,c)=>n+c.quantity,0)} items`;
   document.getElementById('paid-currency-label').textContent = `(${currency})`;
   const chargeBtn = document.getElementById('pos-checkout');
-  if (chargeBtn && !chargeBtn.disabled) chargeBtn.innerHTML = `<span>Charge</span><span>${currency === 'KHR' ? totalKHR.toLocaleString() + ' ៛' : '$' + totalUSD.toFixed(2)}</span>`;
+  const shortBy = (payMethod === 'CASH' && cart.length) ? Math.max(0, expected - paid) : 0;
+  const notEnough = shortBy > 0.000001;
+  if (chargeBtn && chargeBtn.dataset.busy !== '1') {
+    chargeBtn.innerHTML = `<span>Charge</span><span>${currency === 'KHR' ? totalKHR.toLocaleString() + ' ៛' : '$' + totalUSD.toFixed(2)}</span>`;
+    chargeBtn.disabled = notEnough;
+    chargeBtn.title = notEnough ? 'Amount paid is not enough' : '';
+  }
   document.getElementById('pos-totals').innerHTML = `
     <div class="total-row"><span>Subtotal</span><strong>$${subtotal.toFixed(2)}</strong></div>
     <div class="total-row"><span>Discount</span><strong>− $${discount.toFixed(2)}</strong></div>
     <div class="total-row grand-total"><span>Total</span><strong>${currency === 'KHR' ? `${totalKHR.toLocaleString()} ៛` : `$${totalUSD.toFixed(2)}`}</strong></div>
     <div class="total-convert">≈ $${totalUSD.toFixed(2)} USD · ${totalKHR.toLocaleString()} KHR</div>
-    <div class="total-row"><span>Change</span><strong>${currency === 'KHR' ? `${Math.round(change).toLocaleString()} ៛` : `$${change.toFixed(2)}`}</strong></div>
+    ${notEnough
+      ? `<div class="total-row pay-short"><span>Not enough — need more</span><strong>${currency === 'KHR' ? `${Math.round(shortBy).toLocaleString()} ៛` : `$${shortBy.toFixed(2)}`}</strong></div>`
+      : `<div class="total-row"><span>Change</span><strong>${currency === 'KHR' ? `${Math.round(change).toLocaleString()} ៛` : `$${change.toFixed(2)}`}</strong></div>`}
   `;
 }
 
@@ -521,7 +530,7 @@ async function completeCheckout(qrConfirmed) {
     return showToast(`Insufficient payment. Required: ${currency === 'KHR' ? amountDue.toLocaleString()+' KHR' : '$'+amountDue.toFixed(2)}`, 'err');
   }
   const button = document.getElementById('pos-checkout');
-  if (button) { button.disabled = true; button.textContent = 'Processing…'; }
+  if (button) { button.dataset.busy = '1'; button.disabled = true; button.textContent = 'Processing…'; }
   try {
     const res = await API.post('/sales/checkout', {
       items: cart.map(c => ({ productId: c.productId, quantity: c.quantity })),
@@ -537,7 +546,7 @@ async function completeCheckout(qrConfirmed) {
     renderView('pos');
   } catch (err) {
     showToast(err.message, 'err');
-    if (button) { button.disabled = false; updateCartUI(); }
+    if (button) { button.dataset.busy = ''; button.disabled = false; updateCartUI(); }
   }
 }
 
