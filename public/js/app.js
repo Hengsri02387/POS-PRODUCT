@@ -472,10 +472,8 @@ function updateCartUI() {
   const paidEl = document.getElementById('pos-paid');
   paidEl.disabled = false;
   paidEl.placeholder = 'Enter amount received';
-  if (paidEl.dataset.touched !== '1') {
-    // not typed yet: QR / Card suggest the exact total, Cash starts empty
-    paidEl.value = payMethod === 'CASH' ? '' : expected;
-  }
+  // The cashier always types the amount received. Nothing is filled in automatically.
+  if (paidEl.dataset.touched !== '1') paidEl.value = '';
   const paid = Number(paidEl.value) || 0;
   const change = Math.max(0, paid - expected);
   const bt = document.getElementById('big-total');
