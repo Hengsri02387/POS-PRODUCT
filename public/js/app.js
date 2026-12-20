@@ -756,36 +756,6 @@ function dashChartSVG(series, kind) {
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Revenue by ${kind}">${g}</svg>`;
 }
 
-// Downloads the dashboard (for the selected date range) as an .xlsx file
-async function exportDashboardExcel(btn) {
-  let qs = `range=${dashRange}`;
-  if (dashRange === 'custom') qs += `&startDate=${dashCustom.start}&endDate=${dashCustom.end}`;
-  const original = btn.innerHTML;
-  btn.disabled = true;
-  btn.textContent = 'Preparing…';
-  try {
-    const res = await fetch('/api/dashboard/export?' + qs, { headers: { Authorization: `Bearer ${API.getToken()}` } });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || `Export failed (${res.status})`);
-    }
-    const blob = await res.blob();
-    const m = /filename="?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') || '');
-    const name = m ? m[1] : `FreshMart-Dashboard-${new Date().toISOString().slice(0, 10)}.xlsx`;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    showToast(`Downloaded ${name}`);
-  } catch (err) {
-    showToast(err.message, 'err');
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = original;
-  }
-}
-
 async function renderDashboard(container) {
   let qs = `range=${dashRange}`;
   if (dashRange === 'custom') {
@@ -812,7 +782,6 @@ async function renderDashboard(container) {
       </div>
       ${dashRange === 'custom' ? `<div class="dash-custom"><input type="date" id="dash-start" value="${dashCustom.start}" /><span>to</span><input type="date" id="dash-end" value="${dashCustom.end}" /><button type="button" class="btn btn-sm" id="dash-apply">Apply</button></div>` : ''}
       <button type="button" class="btn btn-secondary btn-sm" id="dash-refresh">↻ Refresh</button>
-      <button type="button" class="btn btn-sm dash-export" id="dash-export">⬇ Export Excel</button>
     </div>
 
     <div class="grid-4">
@@ -865,7 +834,6 @@ async function renderDashboard(container) {
 
   container.querySelectorAll('.dash-chip').forEach((b) => b.addEventListener('click', () => { dashRange = b.dataset.range; renderDashboard(container); }));
   container.querySelector('#dash-refresh').addEventListener('click', () => renderDashboard(container));
-  container.querySelector('#dash-export').addEventListener('click', (e) => exportDashboardExcel(e.currentTarget));
   const apply = container.querySelector('#dash-apply');
   if (apply) apply.addEventListener('click', () => {
     const st = container.querySelector('#dash-start').value, en = container.querySelector('#dash-end').value;
