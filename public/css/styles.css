@@ -1143,7 +1143,8 @@ tr:hover > td {
 }
 
 /* ===== Phone-friendly dashboard (no sideways scrolling) ===== */
-html, body { max-width: 100%; overflow-x: hidden; }
+html, body { max-width: 100%; }
+body { overflow-x: clip; } /* "clip" (not "hidden") so the sticky sidebar keeps working */
 .content, .card, .dash-row > *, .grid-4 > * { min-width: 0; }
 .dash-row { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 701px) and (max-width: 999px) { .dash-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
