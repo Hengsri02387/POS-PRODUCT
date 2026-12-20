@@ -1054,9 +1054,9 @@ async function renderSales(container) {
   const res = await API.get('/sales');
   container.innerHTML = `
     <div class="card table-wrap">
-      <table>
-        <tr><th>Invoice</th><th>Date</th><th>Cashier</th><th>Items</th><th>Total</th><th>Method</th><th>Currency</th></tr>
-        ${res.data.map(s => `<tr><td>${s.invoiceNumber}</td><td>${new Date(s.createdAt).toLocaleString()}</td><td>${s.cashier?.name || ''}</td><td>${s.items.length}</td><td>$${s.totalUSD.toFixed(2)}</td><td><span class="pill pill-info">${s.paymentMethod}</span></td><td>${s.paymentCurrency}</td></tr>`).join('')}
+      <table class="m-flow">
+        <tr><th>Invoice</th><th>Total</th><th>Date</th><th>Cashier</th><th>Items</th><th>Method</th><th>Currency</th></tr>
+        ${res.data.map(s => `<tr><td class="inv" data-label="Invoice">${s.invoiceNumber}</td><td class="num" data-label="Total">$${s.totalUSD.toFixed(2)}</td><td class="full" data-label="Date">${new Date(s.createdAt).toLocaleString()}</td><td data-label="Cashier">${s.cashier?.name || ''}</td><td class="items" data-label="Items">${s.items.length}</td><td data-label="Method"><span class="pill pill-info">${s.paymentMethod}</span></td><td data-label="Currency">${s.paymentCurrency}</td></tr>`).join('') || '<tr><td colspan="7">No sales yet.</td></tr>'}
       </table>
     </div>
   `;
@@ -1076,9 +1076,9 @@ async function renderUsers(container) {
       </form>
     </div>
     <div class="card table-wrap">
-      <table>
+      <table class="m-flow">
         <tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th></tr>
-        ${res.data.map(u => `<tr><td>${u.name}</td><td>${u.username}</td><td><span class="pill pill-info">${u.role}</span></td><td><span class="pill ${u.isActive ? 'pill-ok' : 'pill-bad'}">${u.isActive ? 'Active' : 'Inactive'}</span></td></tr>`).join('')}
+        ${res.data.map(u => `<tr><td class="inv">${u.name}</td><td class="full">@${u.username}</td><td><span class="pill pill-info">${u.role}</span></td><td><span class="pill ${u.isActive ? 'pill-ok' : 'pill-bad'}">${u.isActive ? 'Active' : 'Inactive'}</span></td></tr>`).join('')}
       </table>
     </div>
   `;

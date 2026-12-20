@@ -1185,3 +1185,18 @@ html, body { max-width: 100%; overflow-x: hidden; }
   table.m-stack td[data-label="SKU"]::before, table.m-stack td[data-label="Stock"]::before, table.m-stack td[data-label="Threshold"]::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
   .table-wrap { overflow-x: visible; }
 }
+
+
+/* ===== Phone-friendly Sales History + Users tables ===== */
+@media (max-width: 700px) {
+  table.m-flow, table.m-flow tbody { display: block; width: 100%; }
+  table.m-flow tr:first-child { display: none; }
+  table.m-flow tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  table.m-flow td { display: block; padding: 0; border: 0; white-space: normal; font-size: .8rem; color: var(--muted); background: none !important; }
+  table.m-flow td.inv { flex: 1 1 0; min-width: 0; font-weight: 700; color: var(--text); font-size: .88rem; word-break: break-all; }
+  table.m-flow td.num { margin-left: auto; color: var(--text); font-weight: 800; font-size: 1.05rem; }
+  table.m-flow td.full { flex: 1 0 100%; }
+  table.m-flow td.items::after { content: " items"; }
+  table.m-flow td[colspan] { flex: 1 0 100%; text-align: center; padding: 20px 0; }
+  .card.table-wrap { overflow-x: visible; padding: 8px 14px; }
+}
