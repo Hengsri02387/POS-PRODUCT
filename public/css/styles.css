@@ -1131,3 +1131,13 @@ tr:hover > td {
   .rate-pill { padding: 7px 10px; font-size: .74rem; }
 }
 @media (max-width: 380px) { .rate-pill { display: none; } }
+
+/* ===== Mobile login: top-aligned so the keyboard never hides Sign In ===== */
+@media (max-width: 900px) {
+  .auth-screen { min-height: 100vh; min-height: 100dvh; }
+  .auth-side { align-items: flex-start; justify-content: center; padding: max(36px, env(safe-area-inset-top)) 22px 28px; }
+  .auth-card::before { content: "F"; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; background: var(--green); color: #fff; font-weight: 800; font-size: 1.5rem; margin-bottom: 20px; }
+  .auth-card h1 { font-size: 1.6rem; }
+  .auth-card p { margin-bottom: 20px; }
+  .auth-card input { font-size: 16px; } /* stops iPhone zooming in on focus */
+}
