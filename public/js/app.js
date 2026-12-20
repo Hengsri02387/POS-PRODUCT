@@ -378,7 +378,9 @@ async function renderPOS(container) {
     }
   }
 
+  document.getElementById('pos-paid').addEventListener('input', (e) => { e.target.dataset.touched = '1'; });
   ['pos-discount', 'pos-paid'].forEach(id => document.getElementById(id).addEventListener('input', updateCartUI));
+  ['pos-currency', 'pos-method'].forEach(id => document.getElementById(id).addEventListener('change', () => { document.getElementById('pos-paid').dataset.touched = ''; }));
   document.getElementById('pos-currency').addEventListener('change', updateCartUI);
   document.getElementById('pos-method').addEventListener('change', updateCartUI);
   document.getElementById('pos-clear').addEventListener('click', () => { cart = []; updateCartUI(); });
@@ -468,13 +470,11 @@ function updateCartUI() {
   // Only CASH is typed by the cashier. QR / Card are always the exact amount due.
   const payMethod = document.getElementById('pos-method').value;
   const paidEl = document.getElementById('pos-paid');
-  if (payMethod === 'CASH') {
-    if (paidEl.disabled) paidEl.value = '';
-    paidEl.disabled = false;
-    paidEl.placeholder = 'Enter amount received';
-  } else {
-    paidEl.disabled = true;
-    paidEl.value = expected;
+  paidEl.disabled = false;
+  paidEl.placeholder = 'Enter amount received';
+  if (paidEl.dataset.touched !== '1') {
+    // not typed yet: QR / Card suggest the exact total, Cash starts empty
+    paidEl.value = payMethod === 'CASH' ? '' : expected;
   }
   const paid = Number(paidEl.value) || 0;
   const change = Math.max(0, paid - expected);
@@ -483,7 +483,7 @@ function updateCartUI() {
   document.getElementById('cart-count').textContent = `${cart.reduce((n,c)=>n+c.quantity,0)} items`;
   document.getElementById('paid-currency-label').textContent = `(${currency})`;
   const chargeBtn = document.getElementById('pos-checkout');
-  const shortBy = (payMethod === 'CASH' && cart.length) ? Math.max(0, expected - paid) : 0;
+  const shortBy = cart.length ? Math.max(0, expected - paid) : 0;
   const notEnough = shortBy > 0.000001;
   if (chargeBtn && chargeBtn.dataset.busy !== '1') {
     chargeBtn.innerHTML = `<span>Charge</span><span>${currency === 'KHR' ? totalKHR.toLocaleString() + ' ៛' : '$' + totalUSD.toFixed(2)}</span>`;
@@ -507,6 +507,10 @@ function beginCheckout() {
   const method = document.getElementById('pos-method').value;
   const totalUSD = Math.max(0, cart.reduce((s,c)=>s+c.price*c.quantity,0) - (Number(document.getElementById('pos-discount').value)||0));
   const due = currency === 'KHR' ? Math.round(totalUSD * storeSettings.exchangeRate) : totalUSD;
+  const paidNow = Number(document.getElementById('pos-paid').value) || 0;
+  if (paidNow <= 0 || paidNow + 0.000001 < (currency === 'KHR' ? due : Math.round(due * 100) / 100)) {
+    return showToast(`Insufficient payment. Required: ${currency === 'KHR' ? due.toLocaleString() + ' KHR' : '$' + due.toFixed(2)}`, 'err');
+  }
   if (method === 'QR') {
     document.getElementById('khqr-amount').textContent = currency === 'KHR' ? `${due.toLocaleString()} ៛` : `$${due.toFixed(2)}`;
     document.getElementById('khqr-modal').classList.remove('hidden');
@@ -524,9 +528,9 @@ async function completeCheckout(qrConfirmed) {
   const due = Math.max(0, subtotal-discount);
   const amountDue = currency === 'KHR' ? Math.round(due*storeSettings.exchangeRate) : Math.round(due*100)/100;
   const paidInput = Number(document.getElementById('pos-paid').value)||0;
-  // CASH: the amount typed must cover the total. QR / Card: the exact amount due.
-  const amountPaid = method === 'CASH' ? paidInput : amountDue;
-  if (method === 'CASH' && (amountPaid <= 0 || amountPaid + 0.000001 < amountDue)) {
+  // Every method: the amount entered must cover the total.
+  const amountPaid = paidInput;
+  if (amountPaid <= 0 || amountPaid + 0.000001 < amountDue) {
     return showToast(`Insufficient payment. Required: ${currency === 'KHR' ? amountDue.toLocaleString()+' KHR' : '$'+amountDue.toFixed(2)}`, 'err');
   }
   const button = document.getElementById('pos-checkout');

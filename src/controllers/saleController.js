@@ -74,8 +74,8 @@ exports.checkout = async (req, res, next) => {
     const totalUSD = round6(subtotalUSD - safeDiscount);
     const grossProfitUSD = round6(totalUSD - totalCostUSD);
     const expectedTotal = paymentCurrency === 'KHR' ? Math.round(totalUSD * exchangeRate) : round2(totalUSD);
-    // CASH must be typed and cover the total. QR / CARD are settled for the exact total.
-    const paid = paymentMethod === 'CASH' ? Number(amountPaid) : expectedTotal;
+    // Every payment method: the amount paid must cover the total.
+    const paid = Number(amountPaid);
     if (!Number.isFinite(paid) || paid <= 0 || paid + 0.000001 < expectedTotal) {
       throw bad(`Insufficient payment. Required: ${expectedTotal} ${paymentCurrency}`);
     }
