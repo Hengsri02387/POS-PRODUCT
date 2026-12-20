@@ -1058,6 +1058,8 @@ tr:hover > td {
 @keyframes lsPop { 0% { transform: scale(.96); } 60% { transform: scale(1.02); } 100% { transform: scale(1); } }
 @keyframes lineFlash { 0% { background: #bff0d4; } 100% { background: transparent; } }
 @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+
+
 /* ===== Dashboard v2 ===== */
 .dash-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:16px; }
 .dash-chips { display:flex; flex-wrap:wrap; gap:6px; flex:1; }
