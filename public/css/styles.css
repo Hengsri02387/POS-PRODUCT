@@ -25,7 +25,7 @@
   padding: 0;
 }
 body {
-  font-family: "Segoe UI", system-ui, "Noto Sans Khmer", "Khmer OS", sans-serif;
+  font-family: "Segoe UI", "Kantumruy Pro", system-ui, "Noto Sans Khmer", "Khmer OS", sans-serif;
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -896,7 +896,7 @@ tr:hover > td {
   button, .no-print { display: none !important; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
-.rc { font-family: "Courier New", "Khmer OS System", "Noto Sans Khmer", monospace; font-size: 13px; line-height: 1.35; color: #000; }
+.rc { font-family: "Courier New", "Kantumruy Pro", "Khmer OS System", "Noto Sans Khmer", monospace; font-size: 13px; line-height: 1.35; color: #000; }
 .rc .c { text-align: center; }
 .rc .shop { font-size: 22px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; margin: 0 0 2px; }
 .rc .sub { font-size: 12px; }
