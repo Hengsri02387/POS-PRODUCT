@@ -4,25 +4,39 @@ const mysql = require('mysql2/promise');
 
 let pool = null;
 
-const useSSL = () => String(process.env.TIDB_SSL ?? 'true').toLowerCase() !== 'false';
+// Read a setting from the environment. Tolerates small typing slips such as different
+// capital letters, stray spaces in the name, or quote marks around the value.
+const env = (name) => {
+  const key = Object.keys(process.env).find(k => k.trim().toUpperCase() === name);
+  const v = key === undefined ? undefined : process.env[key];
+  return v === undefined ? undefined : String(v).trim().replace(/^["']|["']$/g, '');
+};
+
+const useSSL = () => String(env('TIDB_SSL') ?? 'true').toLowerCase() !== 'false';
 
 const baseConfig = () => {
-  const { TIDB_HOST, TIDB_PORT, TIDB_USER, TIDB_PASSWORD } = process.env;
-  if (!TIDB_HOST || !TIDB_USER) {
-    throw new Error('TIDB_HOST and TIDB_USER are missing in .env');
+  const host = env('TIDB_HOST');
+  const user = env('TIDB_USER');
+  const missing = ['TIDB_HOST', 'TIDB_USER', 'TIDB_PASSWORD'].filter(n => !env(n));
+  if (!host || !user) {
+    const seen = Object.keys(process.env).filter(k => /tidb|db_|database/i.test(k));
+    throw new Error(
+      `Missing settings: ${missing.join(', ')}. Add them in Render -> Environment (or in .env on your computer). ` +
+      `TiDB-related names the app can see: ${seen.length ? seen.join(', ') : 'none'}`
+    );
   }
   return {
-    host: TIDB_HOST,
-    port: Number(TIDB_PORT) || 4000,
-    user: TIDB_USER,
-    password: TIDB_PASSWORD || '',
+    host,
+    port: Number(env('TIDB_PORT')) || 4000,
+    user,
+    password: env('TIDB_PASSWORD') || '',
     // TiDB Cloud requires a secure (TLS) connection. Node already trusts its certificate.
     ssl: useSSL()
       ? {
           minVersion: 'TLSv1.2',
           rejectUnauthorized: true,
           // Optional: path to TiDB Cloud's CA file (only needed if the default certificates are rejected)
-          ...(process.env.TIDB_CA_PATH ? { ca: fs.readFileSync(process.env.TIDB_CA_PATH) } : {})
+          ...(env('TIDB_CA_PATH') ? { ca: fs.readFileSync(env('TIDB_CA_PATH')) } : {})
         }
       : undefined,
     timezone: 'Z',
@@ -131,7 +145,7 @@ const SCHEMA = [
 ];
 
 const connectDB = async () => {
-  const dbName = process.env.TIDB_DATABASE || 'freshmart_pos';
+  const dbName = env('TIDB_DATABASE') || 'freshmart_pos';
   if (!/^[A-Za-z0-9_]+$/.test(dbName)) throw new Error('TIDB_DATABASE may only contain letters, numbers and _');
   const cfg = baseConfig();
 
