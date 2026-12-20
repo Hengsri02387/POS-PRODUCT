@@ -1141,3 +1141,8 @@ tr:hover > td {
   .auth-card p { margin-bottom: 20px; }
   .auth-card input { font-size: 16px; } /* stops iPhone zooming in on focus */
 }
+
+.dash-export { background: var(--green); color: #fff; }
+.dash-export:hover { background: var(--green-d); }
+.dash-export:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 600px) { .dash-toolbar .btn { flex: 1; } }
