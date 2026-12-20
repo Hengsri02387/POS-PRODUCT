@@ -816,18 +816,18 @@ async function renderDashboard(container) {
       </div>
       <div class="card dash-wide">
         <h3>Recent transactions</h3>
-        <div class="table-wrap"><table>
+        <div class="table-wrap"><table class="m-stack">
           <tr><th>Invoice</th><th>Time</th><th>Payment</th><th style="text-align:right">Total</th></tr>
-          ${d.recentTransactions.map((s) => `<tr><td>${dashEsc(s.invoiceNumber)}</td><td>${new Date(s.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${dashEsc(s.paymentMethod)} · ${dashEsc(s.paymentCurrency)}</td><td style="text-align:right"><b>$${Number(s.totalUSD).toFixed(2)}</b></td></tr>`).join('') || '<tr><td colspan="4">No transactions in this period.</td></tr>'}
+          ${d.recentTransactions.map((s) => `<tr><td data-label="Invoice">${dashEsc(s.invoiceNumber)}</td><td data-label="Time">${new Date(s.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td data-label="Payment">${dashEsc(s.paymentMethod)} · ${dashEsc(s.paymentCurrency)}</td><td data-label="Total" class="num"><b>$${Number(s.totalUSD).toFixed(2)}</b></td></tr>`).join('') || '<tr><td colspan="4">No transactions in this period.</td></tr>'}
         </table></div>
       </div>
     </div>
 
     <div class="card">
       <h3>Low-Stock Alerts (${d.lowStockCount})</h3>
-      <div class="table-wrap"><table>
+      <div class="table-wrap"><table class="m-stack">
         <tr><th>Product</th><th>SKU</th><th>Stock</th><th>Threshold</th></tr>
-        ${d.lowStockProducts.map((p) => `<tr><td>${dashEsc(p.name)}</td><td>${dashEsc(p.sku)}</td><td style="color:var(--red);font-weight:700">${p.stockQuantity}</td><td>${p.lowStockThreshold}</td></tr>`).join('') || '<tr><td colspan="4">All stocked!</td></tr>'}
+        ${d.lowStockProducts.map((p) => `<tr><td data-label="Product">${dashEsc(p.name)}</td><td data-label="SKU">${dashEsc(p.sku)}</td><td data-label="Stock" style="color:var(--red);font-weight:700">${p.stockQuantity}</td><td data-label="Threshold">${p.lowStockThreshold}</td></tr>`).join('') || '<tr><td colspan="4">All stocked!</td></tr>'}
       </table></div>
     </div>
   `;

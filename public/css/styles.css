@@ -1141,3 +1141,47 @@ tr:hover > td {
   .auth-card p { margin-bottom: 20px; }
   .auth-card input { font-size: 16px; } /* stops iPhone zooming in on focus */
 }
+
+/* ===== Phone-friendly dashboard (no sideways scrolling) ===== */
+html, body { max-width: 100%; overflow-x: hidden; }
+.content, .card, .dash-row > *, .grid-4 > * { min-width: 0; }
+.dash-row { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 701px) and (max-width: 999px) { .dash-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (min-width: 1000px) { .dash-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.top-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-head b { flex-shrink: 0; }
+
+@media (max-width: 700px) {
+  .content { padding: 12px; }
+  .card { padding: 14px; }
+  .dash-row { gap: 12px; margin-bottom: 12px; }
+
+  /* toolbar: chips scroll sideways inside themselves, not the page */
+  .dash-toolbar { gap: 8px; margin-bottom: 12px; }
+  .dash-chips { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .dash-chips::-webkit-scrollbar { display: none; }
+  .dash-chip { flex-shrink: 0; padding: 8px 14px; }
+  .dash-custom { flex-wrap: wrap; width: 100%; }
+  .dash-custom input { flex: 1; min-width: 120px; font-size: 16px; }
+
+  /* stat cards: 2 per row, smaller numbers */
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .grid-4 .card { padding: 12px; }
+  .stat-label { font-size: .72rem; margin-bottom: 4px; }
+  .stat-value { font-size: 1.25rem; letter-spacing: -.4px; }
+  .stat-sub { font-size: .72rem; }
+
+  /* tables become stacked cards */
+  table.m-stack, table.m-stack tbody { display: block; width: 100%; }
+  table.m-stack tr:first-child:has(th) { display: none; }
+  table.m-stack tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+  table.m-stack td { display: block; padding: 0; border: 0; white-space: normal; font-size: .85rem; background: none !important; }
+  table.m-stack td:first-child { grid-column: 1; font-weight: 700; word-break: break-all; }
+  table.m-stack td.num { grid-column: 2; grid-row: 1; text-align: right; font-size: 1rem; }
+  table.m-stack td[data-label="Time"], table.m-stack td[data-label="Payment"] { color: var(--muted); font-size: .78rem; grid-column: 1 / -1; display: inline; }
+  table.m-stack td[colspan] { grid-column: 1 / -1; }
+  /* low-stock rows: label: value */
+  table.m-stack td[data-label="SKU"], table.m-stack td[data-label="Stock"], table.m-stack td[data-label="Threshold"] { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: .8rem; }
+  table.m-stack td[data-label="SKU"]::before, table.m-stack td[data-label="Stock"]::before, table.m-stack td[data-label="Threshold"]::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
+  .table-wrap { overflow-x: visible; }
+}
